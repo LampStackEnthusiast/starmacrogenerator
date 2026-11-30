@@ -45,6 +45,26 @@ elements.mode.value='auto';handlers['form:change']();
 elements.speed.value='50';elements.speedUnit.value='mph';
 assert.ok(generate().includes('SPEED = '+String(50*.44704)+';'));
 elements.mesh.checked=true;assert.match(generate(),/GENERATE_MESH = true/);
+assert.equal(elements.rotateWheels.checked,false);
+assert.equal(elements.sectionView.checked,false);
+for (const rotate of [false,true]) {
+ for (const section of [false,true]) {
+  elements.rotateWheels.checked=rotate;
+  elements.sectionView.checked=section;
+  handlers['form:change']();
+  assert.equal(elements.slice.disabled,!section);
+  for (const percent of [0,90,100]) {
+   elements.slice.value=String(percent);
+   const macro=generate();
+   assert.equal(macro.includes('openMeasurement(sim);'),rotate || section);
+   for (const token of ['wheel.getPatchIdBasedOnLabXYZ','wheel.splitPartSurfaceByPatch','WallRelativeRotationProfile','import star.motion','configureWheels(sim,region']) assert.equal(macro.includes(token),rotate,token);
+   for (const token of ['createVectorScene','outline.setOutline(true)','createSection(sim,region','VECTOR_DISPLAY_MODE_LIC']) assert.equal(macro.includes(token),section,token);
+   if (section) assert.ok(macro.includes('SLICE='+percent/100+';'));
+   if (rotate) assert.ok(macro.indexOf('locateAxle(sim,wheel')<macro.indexOf('subtract.execute();'));
+   assert.doesNotMatch(macro,/@@\w+@@/);
+  }
+ }
+}
 elements.minimum.value='3';assert.throws(generate);elements.minimum.value='1';
 elements.speed.value='';assert.throws(generate);
 console.log('PASS: half-car exports, custom filenames/downloads, invalid names, unit regression, auto/manual modes, speed conversion and mesh toggle.');
