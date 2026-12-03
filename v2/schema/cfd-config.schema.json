@@ -1035,8 +1035,8 @@
   "$defs": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9_]*$",
-      "description": "Stable internal identifier. Lowercase, digits, underscores."
+      "pattern": "^(?!x_)[a-z][a-z0-9_]*$",
+      "description": "Stable internal identifier. Lowercase, digits, underscores. May not start with x_ (reserved for ignored keys)."
     },
     "vec3_m": {
       "type": "array",

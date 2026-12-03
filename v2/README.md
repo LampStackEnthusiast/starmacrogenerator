@@ -117,11 +117,39 @@ python v2/tools/star_api.py compile MyMacro.java                # exit 0 = compi
 - `search Class.method` lists only methods the class declares itself. Inherited ones are on the
   class's `doc` page, and `compile` is the final check.
 
-## Validating
+## Checking a config (the reader, `fsaecfd/`)
+
+One-time setup per machine (no admin rights needed):
 
 ```sh
-pip install jsonschema
-python -c "import json,glob,jsonschema; s=json.load(open('v2/schema/cfd-config.schema.json')); [jsonschema.validate(json.load(open(f)), s, cls=jsonschema.Draft202012Validator) or print('OK', f) for f in glob.glob('v2/examples/*.json')]"
+python -m pip install --user -r v2/requirements.txt
 ```
+
+Then, from the `v2` folder:
+
+```sh
+python -m fsaecfd check examples/*.json
+```
+
+It prints `OK` per file, or every problem with its location, for example:
+
+```
+FAIL broken.json (2 problem(s))
+  - flow: unknown key 'sped_m_s' (did you mean 'speed_m_s'?)
+  - ground.kind: unknown kind "rolling"; expected one of: none, moving
+```
+
+The reader runs, in order: JSON parsing, version check (files from a newer format are refused),
+migrations from older major versions, defaults, schema validation, then the cross-checks listed above.
+Cross-checks only run once the schema problems are fixed, since they assume a well-formed file. Code uses
+`fsaecfd.load_case(path)`, which returns a read-only `Case` with helpers (`part(id)`, `resolve_parts("*")`,
+`direction("-up")`) or raises `ConfigError` with every message.
+
+Tests (from the `v2` folder):
+
+```sh
+python -m unittest discover -s tests -v
+```
+
 Editors that understand JSON Schema (e.g. VS Code) use the `$schema` line in each example for autocomplete
 and inline errors.
