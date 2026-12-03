@@ -1,0 +1,1264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/LampStackEnthusiast/starmacrogenerator/v2/schema/cfd-config.schema.json",
+  "title": "Montana FSAE STAR-CCM+ case configuration",
+  "description": "V2 config format 1.x. SI units; the unit is in each key name. Keys starting x_ are ignored.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format_version": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$",
+      "description": "major.minor. Minor bumps are additive only; major bumps need a migration."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "star_version": {
+          "type": "string",
+          "description": "STAR-CCM+ version the macro targets, e.g. 21.04.008."
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "star_version"
+      ]
+    },
+    "case": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "car",
+            "isolated_part"
+          ]
+        },
+        "frame": {
+          "type": "object",
+          "properties": {
+            "flow": {
+              "const": "+y"
+            },
+            "up": {
+              "const": "+z"
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "flow",
+            "up"
+          ],
+          "description": "Project-wide car-assembly frame. Fixed; a change would be a major version."
+        },
+        "symmetry": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "none"
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "plane"
+                },
+                "axis": {
+                  "const": "x"
+                },
+                "coordinate_m": {
+                  "const": 0
+                },
+                "keep": {
+                  "enum": [
+                    "negative",
+                    "positive"
+                  ]
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "axis",
+                "coordinate_m",
+                "keep"
+              ]
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "frame",
+        "symmetry"
+      ]
+    },
+    "geometry": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "imported_sim"
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "description": "Play the macro on a saved simulation that already holds the imported CAD."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "step_file"
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "path"
+              ],
+              "description": "Macro imports the STEP file itself (needed for headless runs)."
+            }
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/part"
+          },
+          "minItems": 1
+        },
+        "measurements": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string"
+                },
+                "tool_version": {
+                  "type": "string"
+                },
+                "step_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "measured_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "parts": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/part_measurement"
+                  }
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "tool",
+                "measured_at",
+                "parts"
+              ]
+            }
+          ],
+          "description": "Written by tools, not by hand. null = the macro measures at playback (needs the GUI)."
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "parts",
+        "measurements"
+      ]
+    },
+    "flow": {
+      "type": "object",
+      "properties": {
+        "speed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "turbulence_intensity_frac": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "viscosity_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Turbulent viscosity ratio."
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "speed_m_s",
+        "turbulence_intensity_frac",
+        "viscosity_ratio"
+      ]
+    },
+    "physics": {
+      "type": "object",
+      "properties": {
+        "turbulence_model": {
+          "enum": [
+            "sst_k_omega"
+          ]
+        },
+        "density": {
+          "enum": [
+            "constant"
+          ]
+        },
+        "reference_pressure_pa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "initial_pressure_pa": {
+          "type": "number",
+          "description": "Working (gauge) pressure relative to reference."
+        },
+        "outlet_pressure_pa": {
+          "type": "number",
+          "description": "Working (gauge) pressure relative to reference."
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "turbulence_model",
+        "density",
+        "reference_pressure_pa",
+        "initial_pressure_pa",
+        "outlet_pressure_pa"
+      ]
+    },
+    "domain": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "padding_m"
+            },
+            "padding_m": {
+              "$ref": "#/$defs/padding_faces"
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "padding_m"
+          ],
+          "description": "Padding in metres from the measured geometry bounds."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "padding_ref_lengths"
+            },
+            "reference_length": {
+              "enum": [
+                "largest_dimension",
+                "streamwise_length"
+              ]
+            },
+            "padding_ref_lengths": {
+              "$ref": "#/$defs/padding_faces"
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "reference_length",
+            "padding_ref_lengths"
+          ],
+          "description": "Padding in multiples of a reference length L taken from the measured bounds."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "explicit"
+            },
+            "min_m": {
+              "$ref": "#/$defs/vec3_m"
+            },
+            "max_m": {
+              "$ref": "#/$defs/vec3_m"
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "min_m",
+            "max_m"
+          ],
+          "description": "Absolute lab-frame box."
+        }
+      ]
+    },
+    "ground": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "description": "Free air below the geometry."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "moving"
+            },
+            "height": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "const": "lowest_point"
+                    }
+                  },
+                  "patternProperties": {
+                    "^x_": true
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "mode"
+                  ],
+                  "description": "Floor at the lowest geometry point (tire contact)."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "const": "absolute"
+                    },
+                    "z_m": {
+                      "type": "number"
+                    }
+                  },
+                  "patternProperties": {
+                    "^x_": true
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "mode",
+                    "z_m"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "const": "ride_height"
+                    },
+                    "ride_height_m": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "patternProperties": {
+                    "^x_": true
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "mode",
+                    "ride_height_m"
+                  ],
+                  "description": "Floor this far below the lowest geometry point."
+                }
+              ]
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "height"
+          ],
+          "description": "Floor moves at the flow speed in the flow direction."
+        }
+      ]
+    },
+    "mesh": {
+      "type": "object",
+      "properties": {
+        "base_size": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "absolute"
+                },
+                "size_m": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "size_m"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "reference_fraction"
+                },
+                "reference_length": {
+                  "enum": [
+                    "largest_dimension",
+                    "streamwise_length"
+                  ]
+                },
+                "fraction": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "reference_length",
+                "fraction"
+              ]
+            }
+          ]
+        },
+        "surface": {
+          "type": "object",
+          "properties": {
+            "target_frac": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "Of base size."
+            },
+            "minimum_frac": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "description": "Of base size."
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "target_frac",
+            "minimum_frac"
+          ],
+          "description": "Default surface sizes."
+        },
+        "surface_controls": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "parts": {
+                "$ref": "#/$defs/part_refs"
+              },
+              "target_frac": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "minimum_frac": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            },
+            "patternProperties": {
+              "^x_": true
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "parts",
+              "target_frac"
+            ]
+          }
+        },
+        "volume": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "trimmed"
+                },
+                "maximum_cell_frac": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Of base size; may exceed 1."
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "polyhedral"
+                },
+                "thin_mesher": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "none"
+                        }
+                      },
+                      "patternProperties": {
+                        "^x_": true
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "default"
+                        }
+                      },
+                      "patternProperties": {
+                        "^x_": true
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "thin_mesher"
+              ]
+            }
+          ]
+        },
+        "prism": {
+          "type": "object",
+          "properties": {
+            "layers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "total_thickness_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stretching": {
+              "type": "number",
+              "minimum": 1
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "layers",
+            "total_thickness_m",
+            "stretching"
+          ]
+        },
+        "refinements": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "wake"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "parts": {
+                    "$ref": "#/$defs/part_refs"
+                  },
+                  "length_m": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "spread_deg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "exclusiveMaximum": 90
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "parts",
+                  "length_m",
+                  "spread_deg"
+                ],
+                "description": "Surface wake refinement in the flow direction."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "part_bounds"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "parts": {
+                    "$ref": "#/$defs/part_refs"
+                  },
+                  "offset_m": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "cell_frac": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1,
+                    "description": "Of base size."
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "parts",
+                  "offset_m",
+                  "cell_frac"
+                ],
+                "description": "Box around the parts' bounds."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "box"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "min_m": {
+                    "$ref": "#/$defs/vec3_m"
+                  },
+                  "max_m": {
+                    "$ref": "#/$defs/vec3_m"
+                  },
+                  "cell_frac": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1,
+                    "description": "Of base size."
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "min_m",
+                  "max_m",
+                  "cell_frac"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "base_size",
+        "surface",
+        "volume",
+        "prism"
+      ]
+    },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "reports": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "force"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "direction": {
+                    "$ref": "#/$defs/direction"
+                  },
+                  "parts": {
+                    "$ref": "#/$defs/part_refs"
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "direction",
+                  "parts"
+                ]
+              }
+            ]
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "surface_pressure"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "streamlines"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "velocity_lic_section"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "position_frac": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id",
+                  "position_frac"
+                ],
+                "description": "Plane normal to x. 0 = centreline, 1 = outermost tire extent."
+              }
+            ]
+          }
+        },
+        "exports": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "reports_csv"
+                  },
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  }
+                },
+                "patternProperties": {
+                  "^x_": true
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "description": "Report and monitor history written as CSV."
+              }
+            ]
+          }
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "generate_mesh": {
+          "type": "boolean"
+        },
+        "solve": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "none"
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "steady"
+                },
+                "max_iterations": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "max_iterations"
+              ]
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "generate_mesh",
+        "solve"
+      ]
+    }
+  },
+  "patternProperties": {
+    "^x_": true
+  },
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "meta",
+    "case",
+    "geometry",
+    "flow",
+    "physics",
+    "domain",
+    "ground",
+    "mesh",
+    "outputs",
+    "execution"
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Stable internal identifier. Lowercase, digits, underscores."
+    },
+    "vec3_m": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Lab-frame coordinates [x, y, z] in metres."
+    },
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "part_refs": {
+      "description": "\"*\" = every non-optional part, plus optional parts that are present. Otherwise a list of part ids.",
+      "oneOf": [
+        {
+          "const": "*"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      ]
+    },
+    "direction": {
+      "description": "Named direction or explicit lab-frame vector. flow = +y, up = +z.",
+      "oneOf": [
+        {
+          "enum": [
+            "flow",
+            "-flow",
+            "up",
+            "-up",
+            "+x",
+            "-x",
+            "+y",
+            "-y",
+            "+z",
+            "-z"
+          ]
+        },
+        {
+          "$ref": "#/$defs/vec3"
+        }
+      ]
+    },
+    "bounds_m": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/vec3_m"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[[min x, min y, min z], [max x, max y, max z]] in metres."
+    },
+    "motion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "rotating_wall"
+            },
+            "radius_m": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Rolling radius. Wall angular speed = flow speed / radius_m."
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "radius_m"
+          ],
+          "description": "Rotating-wall boundary on the tire. Axle is taken from measurements, else detected at playback."
+        }
+      ]
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "star_name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001f]*$",
+          "description": "Exact part name in the STAR-CCM+ Parts tree. The only place this string appears."
+        },
+        "role": {
+          "enum": [
+            "body",
+            "aero",
+            "wheel",
+            "other"
+          ]
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, the part is used when present and skipped when absent."
+        },
+        "motion": {
+          "$ref": "#/$defs/motion"
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "star_name",
+        "role"
+      ]
+    },
+    "part_measurement": {
+      "type": "object",
+      "properties": {
+        "bounds_m": {
+          "$ref": "#/$defs/bounds_m"
+        },
+        "axle": {
+          "type": "object",
+          "properties": {
+            "origin_m": {
+              "$ref": "#/$defs/vec3_m"
+            },
+            "direction": {
+              "$ref": "#/$defs/vec3"
+            },
+            "radius_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "patternProperties": {
+            "^x_": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "origin_m",
+            "direction"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "bounds_m"
+      ]
+    },
+    "padding_faces": {
+      "type": "object",
+      "properties": {
+        "upstream": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Toward -y, ahead of the geometry."
+        },
+        "downstream": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Toward +y, behind the geometry."
+        },
+        "side": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Each open side in x. With a symmetry plane, only the outer side."
+        },
+        "top": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Toward +z."
+        },
+        "bottom": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Toward -z. Only used when ground.kind is none."
+        }
+      },
+      "patternProperties": {
+        "^x_": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "upstream",
+        "downstream",
+        "side",
+        "top"
+      ]
+    }
+  }
+}

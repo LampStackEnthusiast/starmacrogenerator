@@ -1,0 +1,63 @@
+{
+  "$schema": "../schema/cfd-config.schema.json",
+  "format_version": "1.0",
+  "meta": {
+    "name": "Isolated part baseline",
+    "description": "V1 free-stream generator defaults in SI, re-expressed in the car frame (flow +y). Import the part in car-assembly coordinates.",
+    "star_version": "21.04.008"
+  },
+  "case": {
+    "kind": "isolated_part",
+    "frame": { "flow": "+y", "up": "+z" },
+    "symmetry": { "kind": "none" }
+  },
+  "geometry": {
+    "source": { "kind": "imported_sim" },
+    "parts": [
+      { "id": "part", "star_name": "Part 6__Part 6", "role": "aero" }
+    ],
+    "measurements": null
+  },
+  "flow": {
+    "speed_m_s": 9,
+    "turbulence_intensity_frac": 0.01,
+    "viscosity_ratio": 10
+  },
+  "physics": {
+    "turbulence_model": "sst_k_omega",
+    "density": "constant",
+    "reference_pressure_pa": 101000,
+    "initial_pressure_pa": 0,
+    "outlet_pressure_pa": 0
+  },
+  "domain": {
+    "mode": "padding_ref_lengths",
+    "reference_length": "largest_dimension",
+    "padding_ref_lengths": { "upstream": 5, "downstream": 10, "side": 5, "top": 5, "bottom": 5 }
+  },
+  "ground": { "kind": "none" },
+  "mesh": {
+    "base_size": { "kind": "absolute", "size_m": 0.5 },
+    "surface": { "target_frac": 1, "minimum_frac": 0.1 },
+    "volume": { "kind": "trimmed", "maximum_cell_frac": 100 },
+    "prism": { "layers": 2, "total_thickness_m": 0.01, "stretching": 1.5 },
+    "refinements": [
+      { "kind": "part_bounds", "id": "part_box", "parts": ["part"], "offset_m": 0, "cell_frac": 0.02 }
+    ]
+  },
+  "outputs": {
+    "reports": [
+      { "kind": "force", "id": "drag", "direction": "flow", "parts": "*" },
+      { "kind": "force", "id": "downforce", "direction": "-up", "parts": "*" }
+    ],
+    "scenes": [
+      { "kind": "surface_pressure", "id": "pressure" },
+      { "kind": "streamlines", "id": "velocity_streamlines" }
+    ],
+    "exports": []
+  },
+  "execution": {
+    "generate_mesh": false,
+    "solve": { "kind": "none" }
+  }
+}

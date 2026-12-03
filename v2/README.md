@@ -1,0 +1,105 @@
+# V2 case configuration format (draft, format 1.0)
+
+V2 separates *what the simulation should be* (a JSON config file) from *how a macro is produced* (the
+generator) and *how people edit it* (any UI). The UI can change freely; as long as it writes a valid config,
+macros don't break.
+
+- Schema: [`schema/cfd-config.schema.json`](schema/cfd-config.schema.json) (JSON Schema draft 2020-12)
+- Examples: [`examples/`](examples/)
+  - `half_car.json`: V1 full-car defaults (wheels static, no section view)
+  - `half_car_rotating_wheels.json`: same, with spinning wheels and the LIC section
+  - `isolated_part.json`: V1 free-stream defaults, moved into the car frame
+
+V1 (`free-stream/`, `full-car/`) is frozen and does not read these files.
+
+## Design rules
+
+1. **SI units, unit in the key name.** `_m`, `_m_s`, `_pa`, `_deg`, and `_frac` for fractions (0–1, never
+   percent). Keys without a suffix are dimensionless (`viscosity_ratio`, `layers`, `stretching`).
+   Mesh `_frac` sizes are fractions of the base size.
+2. **One frame for everything: the car-assembly frame.** Flow +Y, up +Z, car centreline at X = 0. Isolated
+   parts use it too, so import parts in car-assembly coordinates. The frame is written in every file
+   (`case.frame`) but is fixed by the schema.
+3. **ids vs STAR names.** Every part has a lowercase `id` used for all references (`parts: ["front_wing"]`) and a
+   `star_name` that is the exact STAR Parts-tree string. That's the only place it appears, so renaming a CAD
+   part is a one-field change. `"*"` means every part (optional parts only when present).
+4. **Measurements are separate from intent.** `geometry.measurements` is written by tools (later the STEP
+   measurer) with provenance (`tool`, `step_sha256`, `measured_at`) so stale data can be detected. `null` means
+   the macro measures at playback, as V1 does (needs the GUI).
+5. **Outputs are named in the config**, so post-processing (plots) reads the same file to find reports.
+
+## Designed to grow
+
+- **Tagged objects (`kind`/`mode`) instead of booleans** for anything that may gain variants: `symmetry`,
+  `ground`, `domain`, wheel `motion`, mesh `volume`, refinements, reports, scenes, exports, `solve`.
+  A new feature is a new `kind`; existing files stay valid. Examples:
+  - full car without symmetry: `"symmetry": { "kind": "none" }` (already valid)
+  - other wheel models later: `"motion": { "kind": "mrf" }` or `"sliding_mesh"`
+- **Lists of id'd objects instead of fixed keys** (parts, refinements, reports, scenes), so adding an
+  item never changes the structure.
+- **`format_version` is `"major.minor"`.** Minor bumps are additive only (new optional fields with defaults,
+  new `kind` variants): older files load unchanged. Major bumps are breaking and get one migration function.
+- **Strict, with an escape hatch.** Unknown keys are errors (typos are caught). Keys starting with `x_` are
+  allowed anywhere and ignored; use them for notes or experiments before they become real fields.
+- **The reader does the compatibility work** (to be built with the V2 generator):
+  1. parse the file
+  2. check the version (newer than supported: refuse with a clear message)
+  3. run migrations up to the current version
+  4. fill defaults
+  5. validate strictly against the schema
+  6. run the cross-reference checks below
+
+  The generator only ever sees a current-version, fully defaulted config.
+
+## Sections
+
+| Section | Contents |
+|---|---|
+| `meta` | `name`, `star_version`; optional `description`, `author` |
+| `case` | `kind` (`car` \| `isolated_part`), fixed `frame`, `symmetry` (`none` \| `plane`) |
+| `geometry` | `source` (`imported_sim` \| `step_file`), `parts[]` (`id`, `star_name`, `role`, `optional`, `motion`), `measurements` |
+| `flow` | `speed_m_s`, `turbulence_intensity_frac`, `viscosity_ratio` |
+| `physics` | `turbulence_model` (`sst_k_omega`), `density` (`constant`), reference / initial / outlet pressures (initial and outlet are gauge) |
+| `domain` | `padding_m` \| `padding_ref_lengths` (with `reference_length`) \| `explicit` box. Upstream = −Y, downstream = +Y |
+| `ground` | `none` \| `moving` with `height`: `lowest_point`, `absolute` `z_m`, or `ride_height` `ride_height_m` |
+| `mesh` | `base_size` (`absolute` \| `reference_fraction`), default `surface` sizes, `surface_controls[]`, `volume` (`trimmed` \| `polyhedral`), `prism`, `refinements[]` (`wake`, `part_bounds`, `box`) |
+| `outputs` | `reports[]` (`force` with `direction` and `parts`), `scenes[]`, `exports[]` |
+| `execution` | `generate_mesh`, `solve` (`none` \| `steady` with `max_iterations`) |
+
+`direction` accepts `flow`, `-flow`, `up`, `-up`, `±x/±y/±z`, or a 3-vector.
+
+## Checks the schema can't express (for the V2 reader)
+
+- Part ids, report ids, scene ids and refinement ids are unique; every `parts` reference resolves.
+- `symmetry.kind: "plane"` only with `case.kind: "car"`. `isolated_part` has exactly one part.
+- `motion` other than `none` only on `role: "wheel"` parts.
+- `mesh.surface.minimum_frac <= target_frac` (same inside each surface control).
+- `domain.padding_*.bottom` is required when `ground.kind` is `none` and not allowed otherwise.
+- An `explicit` domain with a symmetry plane has `max_m[0] == 0`, and must contain measured bounds when they exist.
+- A moving ground with `height.mode: "absolute"` must lie below the measured lowest point.
+- Every `measurements.parts` key is a declared part id; `axle.direction` is non-zero.
+
+## V1 to V2 mapping notes
+
+- Speeds and lengths are stored in SI; V1 unit selectors and `mesh_scale` / `speed_scale` multipliers are UI
+  conveniences and are folded into the stored value (e.g. 30 mph becomes `13.4112`; 500 mm × 1 becomes `0.5`).
+- V1 percentages become fractions (target 2 % becomes `0.02`, max cell 10000 % becomes `100`).
+- V1 free-stream flowed −X; V2 isolated parts flow +Y. V1 "X length" reference becomes `streamwise_length` (Y).
+  V1 `vertical` padding becomes `top` and, without a floor, `bottom`.
+- V1 free-stream rolling floor with a ride height becomes `ground.moving` + `height.ride_height`.
+- V1 half-car auto floor becomes `height.lowest_point`; a floor override becomes `height.absolute`;
+  manual domain mode becomes `domain.explicit`.
+- V1 half-car force reports were drag (+Y) and downforce (−Z) over all car boundaries: `parts: "*"`.
+- V1 half-car doesn't set reference pressure or turbulence values, so the example uses STAR defaults
+  (101325 Pa, 1 %, ratio 10).
+- V1 rotates only the wheels left after the symmetry cut (`FrontRight`, `RearRight`); the rotating example
+  does the same.
+
+## Validating
+
+```sh
+pip install jsonschema
+python -c "import json,glob,jsonschema; s=json.load(open('v2/schema/cfd-config.schema.json')); [jsonschema.validate(json.load(open(f)), s, cls=jsonschema.Draft202012Validator) or print('OK', f) for f in glob.glob('v2/examples/*.json')]"
+```
+Editors that understand JSON Schema (e.g. VS Code) use the `$schema` line in each example for autocomplete
+and inline errors.
