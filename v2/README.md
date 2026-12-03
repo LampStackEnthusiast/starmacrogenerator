@@ -95,6 +95,28 @@ V1 (`free-stream/`, `full-car/`) is frozen and does not read these files.
 - V1 rotates only the wheels left after the symmetry cut (`FrontRight`, `RearRight`); the rotating example
   does the same.
 
+## STAR API helper (`tools/star_api.py`)
+
+Searches and reads the STAR-CCM+ Java API docs, and compiles macros against STAR's jars to catch
+misspelled methods, wrong types and missing imports before a STAR session. Python 3 standard library
+only; runs on Windows and Linux. It reads the Javadoc and jars from your local STAR install at runtime
+and never copies them, so nothing from Siemens ends up in this repo. Compiling never runs the macro and
+needs no STAR licence.
+
+```sh
+python v2/tools/star_api.py info                                # which STAR install and JDK it found
+python v2/tools/star_api.py search PartImportManager            # classes and methods by name
+python v2/tools/star_api.py search PartImportManager.importCad  # one class's own methods
+python v2/tools/star_api.py doc star.meshing.PartImportManager  # class page as text (--offset to page)
+python v2/tools/star_api.py compile MyMacro.java                # exit 0 = compiles
+```
+
+- It picks the newest STAR under the standard Siemens folders; override with `--star` or `STARCCM_HOME`.
+- STAR 21.04's jars are built for **Java 25**, so an older `javac` fails with "bad class file". The tool
+  checks this and picks a new enough JDK; override with `--jdk` or `STARCCM_JDK`.
+- `search Class.method` lists only methods the class declares itself. Inherited ones are on the
+  class's `doc` page, and `compile` is the final check.
+
 ## Validating
 
 ```sh
