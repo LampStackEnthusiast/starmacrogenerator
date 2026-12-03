@@ -345,6 +345,11 @@ def cross_check(d):
             errors.append(f"domain.{faces_key}.bottom: not allowed with a ground (the floor is the bottom)")
     if domain["mode"] == "explicit":
         _min_below_max(errors, "domain", domain["min_m"], domain["max_m"])
+        height = ground.get("height", {})
+        if ground["kind"] == "moving" and not (height.get("mode") == "absolute"
+                                               and height["z_m"] == domain["min_m"][2]):
+            errors.append("ground.height: with an explicit domain the floor is the domain's bottom face; "
+                          f'use {{"mode": "absolute", "z_m": {domain["min_m"][2]:g}}}')
         sym = case["symmetry"]
         if sym["kind"] == "plane":
             side = "max_m" if sym["keep"] == "negative" else "min_m"
@@ -370,9 +375,9 @@ def cross_check(d):
                         errors.append(f"domain: explicit box does not contain the measured geometry on {axis} "
                                       f"({lo[k]:g} to {hi[k]:g} m)")
             height = ground.get("height", {})
-            if ground["kind"] == "moving" and height.get("mode") == "absolute" and height["z_m"] >= lo[2]:
-                errors.append(f"ground.height.z_m: {height['z_m']:g} m is not below the measured lowest point "
-                              f"{lo[2]:g} m")
+            if ground["kind"] == "moving" and height.get("mode") == "absolute" and height["z_m"] > lo[2] + 1e-6:
+                errors.append(f"ground.height.z_m: {height['z_m']:g} m is above the measured lowest point "
+                              f"{lo[2]:g} m, so the floor would cut into the car")
     return errors
 
 

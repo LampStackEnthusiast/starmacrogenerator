@@ -203,7 +203,7 @@ class CrossChecks(ReaderTest):
             motion={"kind": "rotating_wall", "radius_m": 0.2})), "only parts with role 'wheel'")
 
     def test_minimum_not_above_target(self):
-        self.assertProblem(self.variant(lambda d: d["mesh"]["surface"].update(minimum_frac=0.5)),
+        self.assertProblem(self.variant(lambda d: d["mesh"]["surface"].update(target_frac=0.2, minimum_frac=0.5)),
                            "minimum_frac must not exceed target_frac")
         self.assertProblem(self.variant(lambda d: d["mesh"].update(surface_controls=[
             {"id": "wings", "parts": ["front_wing"], "target_frac": 0.01, "minimum_frac": 0.02}])),
@@ -216,11 +216,21 @@ class CrossChecks(ReaderTest):
 
     def test_explicit_domain(self):
         box = {"mode": "explicit", "min_m": [-2.6, -4.1, -0.1], "max_m": [0, 4.4, 1.7]}
-        self.load(self.variant(lambda d: d.update(domain=box)))
-        self.assertProblem(self.variant(lambda d: d.update(domain={**box, "max_m": [0.5, 4.4, 1.7]})),
-                           "symmetry plane")
-        self.assertProblem(self.variant(lambda d: d.update(domain={**box, "min_m": [-2.6, 5, -0.1]})),
-                           "min_m[1] must be less than max_m[1]")
+        floor = {"kind": "moving", "height": {"mode": "absolute", "z_m": -0.1}}
+
+        def explicit(**domain):
+            return self.variant(lambda d: d.update(domain={**box, **domain}, ground=floor))
+
+        self.load(explicit())
+        self.assertProblem(explicit(max_m=[0.5, 4.4, 1.7]), "symmetry plane")
+        self.assertProblem(explicit(min_m=[-2.6, 5, -0.1]), "min_m[1] must be less than max_m[1]")
+
+    def test_explicit_domain_floor_must_be_its_bottom(self):
+        box = {"mode": "explicit", "min_m": [-2.6, -4.1, -0.1], "max_m": [0, 4.4, 1.7]}
+        self.assertProblem(self.variant(lambda d: d.update(domain=box)), "floor is the domain's bottom face")
+        self.assertProblem(self.variant(lambda d: d.update(
+            domain=box, ground={"kind": "moving", "height": {"mode": "absolute", "z_m": -0.3}})),
+            "floor is the domain's bottom face")
 
     def test_box_refinement_bounds(self):
         self.assertProblem(self.variant(lambda d: d["mesh"]["refinements"].append(
@@ -250,11 +260,12 @@ class CrossChecks(ReaderTest):
                     d[key] = value
             return self.variant(edit)
 
-        self.load(with_measurements(domain=box))
-        self.assertProblem(with_measurements(domain={**box, "max_m": [0, 1.0, 1.7]}),
+        floor = {"kind": "moving", "height": {"mode": "absolute", "z_m": -0.1}}
+        self.load(with_measurements(domain=box, ground=floor))      # floor exactly at the tire contact is fine
+        self.assertProblem(with_measurements(domain={**box, "max_m": [0, 1.0, 1.7]}, ground=floor),
                            "does not contain the measured geometry on y")
         self.assertProblem(with_measurements(ground={"kind": "moving", "height": {"mode": "absolute", "z_m": 0}}),
-                           "not below the measured lowest point")
+                           "would cut into the car")
         bad = with_measurements()
         bad["geometry"]["measurements"]["parts"]["wheel_xx"] = {"bounds_m": [[0, 0, 0], [1, 1, 1]]}
         bad["geometry"]["measurements"]["parts"]["wheel_fr"]["axle"]["direction"] = [0, 0, 0]

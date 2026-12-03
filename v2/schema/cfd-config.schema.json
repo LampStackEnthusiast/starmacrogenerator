@@ -277,6 +277,41 @@
             "constant"
           ]
         },
+        "solver": {
+          "description": "Flow solver. V1 half car used coupled; V1 free-stream used segregated.",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "coupled"
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "segregated"
+                }
+              },
+              "patternProperties": {
+                "^x_": true
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ]
+            }
+          ]
+        },
         "reference_pressure_pa": {
           "type": "number",
           "exclusiveMinimum": 0
@@ -297,6 +332,7 @@
       "required": [
         "turbulence_model",
         "density",
+        "solver",
         "reference_pressure_pa",
         "initial_pressure_pa",
         "outlet_pressure_pa"

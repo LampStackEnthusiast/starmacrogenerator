@@ -59,7 +59,7 @@ V1 (`free-stream/`, `full-car/`) is frozen and does not read these files.
 | `case` | `kind` (`car` \| `isolated_part`), fixed `frame`, `symmetry` (`none` \| `plane`) |
 | `geometry` | `source` (`imported_sim` \| `step_file`), `parts[]` (`id`, `star_name`, `role`, `optional`, `motion`), `measurements` |
 | `flow` | `speed_m_s`, `turbulence_intensity_frac`, `viscosity_ratio` |
-| `physics` | `turbulence_model` (`sst_k_omega`), `density` (`constant`), reference / initial / outlet pressures (initial and outlet are gauge) |
+| `physics` | `turbulence_model` (`sst_k_omega`), `density` (`constant`), `solver` (`coupled` \| `segregated`), reference / initial / outlet pressures (initial and outlet are gauge) |
 | `domain` | `padding_m` \| `padding_ref_lengths` (with `reference_length`) \| `explicit` box. Upstream = −Y, downstream = +Y |
 | `ground` | `none` \| `moving` with `height`: `lowest_point`, `absolute` `z_m`, or `ride_height` `ride_height_m` |
 | `mesh` | `base_size` (`absolute` \| `reference_fraction`), default `surface` sizes, `surface_controls[]`, `volume` (`trimmed` \| `polyhedral`), `prism`, `refinements[]` (`wake`, `part_bounds`, `box`) |
@@ -76,7 +76,10 @@ V1 (`free-stream/`, `full-car/`) is frozen and does not read these files.
 - `mesh.surface.minimum_frac <= target_frac` (same inside each surface control).
 - `domain.padding_*.bottom` is required when `ground.kind` is `none` and not allowed otherwise.
 - An `explicit` domain with a symmetry plane has `max_m[0] == 0`, and must contain measured bounds when they exist.
-- A moving ground with `height.mode: "absolute"` must lie below the measured lowest point.
+- With an `explicit` domain and a moving ground, the floor is the domain's bottom face: `ground.height` must be
+  `{"mode": "absolute", "z_m": <min_m[2]>}`.
+- A moving ground with `height.mode: "absolute"` must not be above the measured lowest point (equal is fine:
+  that's the tire contact).
 - Every `measurements.parts` key is a declared part id; `axle.direction` is non-zero.
 
 ## V1 to V2 mapping notes
@@ -91,9 +94,60 @@ V1 (`free-stream/`, `full-car/`) is frozen and does not read these files.
   manual domain mode becomes `domain.explicit`.
 - V1 half-car force reports were drag (+Y) and downforce (−Z) over all car boundaries: `parts: "*"`.
 - V1 half-car doesn't set reference pressure or turbulence values, so the example uses STAR defaults
-  (101325 Pa, 1 %, ratio 10).
+  (101325 Pa, 1 %, ratio 10). V2 always sets them explicitly from the config.
+- V1 half car: domain faces keep default surface sizes (100 % / 10 % of base) and the car gets a surface
+  control (2 % / 1 %) with the wake refinement on it. In V2 that is `mesh.surface` plus a `car` surface control.
+- V1 half car used the coupled solver; V1 free-stream used segregated (`physics.solver`).
 - V1 rotates only the wheels left after the symmetry cut (`FrontRight`, `RearRight`); the rotating example
   does the same.
+
+## Generating a macro (`fsaecfd/generator/`)
+
+From the `v2` folder:
+
+```sh
+python -m fsaecfd generate examples/half_car.json -o HalfCarV2.java --compile
+```
+
+The output file name becomes the Java class name. `--compile` checks the macro against your STAR install
+(see the STAR API helper below). Play it on a saved simulation that holds the imported CAD and no regions.
+
+**What this version builds:** car cases with static wheels, with a symmetry plane (half car) or without
+(full car; not yet tested in STAR). Isolated parts, rotating wheels, scenes, exports, box/part-bounds
+refinements, trimmed meshes, STEP import and solving are refused with a message saying so.
+
+**How a macro is laid out.** One Java method per step, run in order: `preflight` → `measure` → `domain` →
+`subtract` → `mesh` → `physics` → `boundaries` → `reports` → `finish`.
+- `preflight` checks everything before changing anything: no regions, no earlier `CFD_` objects, every
+  required part present as a CAD part with surfaces, the units the macro uses. All problems are listed at once.
+- `measure` uses the explicit domain if given, else `geometry.measurements`, else measures the car at playback
+  (V1's scene-render method, which needs a graphical STAR session).
+- Every STAR call is logged as `[CFD +time] START …` / `DONE …`; a log ending on START names the call that
+  failed. A failure also names the step.
+- Generated objects are named `CFD_…`; reports are `CFD_<report id>`.
+
+**Generator rules (V1 behaviour, not configurable yet):** far-field walls are slip walls; surface curvature
+uses 72 points around a circle (deviation off on controlled surfaces); all-y+ wall treatment; force reports
+use 0 Pa reference pressure; a wake refinement goes on the surface control covering exactly the same parts,
+or gets its own control.
+
+**Where the code is:** `generator/steps/*.py` (one module per step), `generator/java/*.java` (runtime and
+measurement helpers copied into each macro), `generator/star_names.py` (every STAR built-in name in one place).
+
+## Comparing V1 and V2 in STAR
+
+1. Generate both macros with the mesh on: V1 from `full-car/index.html` (defaults, static wheels, automatic
+   domain, "Generate the volume mesh" ticked); V2 from a copy of `examples/half_car.json` with
+   `"generate_mesh": true`.
+2. Make two copies of your saved imported-only half-car simulation. Play V1 on one and V2 on the other, in a
+   graphical session.
+3. Play `tools/DumpSetup.java` on each. It changes nothing and writes `<sim name>_setup.txt` next to the sim.
+4. Compare:
+   ```sh
+   python tools/compare_setups.py v1_setup.txt v2_setup.txt
+   ```
+   V1 names are mapped to V2's (`LHC_Air` → `CFD_Air`, …) first. Expected differences: values V2 now sets
+   explicitly (reference pressure, turbulence), which should equal STAR's defaults. Anything else is a bug.
 
 ## STAR API helper (`tools/star_api.py`)
 
