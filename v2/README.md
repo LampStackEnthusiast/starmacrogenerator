@@ -134,6 +134,28 @@ or gets its own control.
 **Where the code is:** `generator/steps/*.py` (one module per step), `generator/java/*.java` (runtime and
 measurement helpers copied into each macro), `generator/star_names.py` (every STAR built-in name in one place).
 
+## Measuring the car from STEP (`fsaecfd/measure/`)
+
+Measuring in STAR means rendering a scene, which needs a graphical session and has caused most macro
+failures. Instead, measure the CAD once with OpenCascade and store the results in the config:
+
+```sh
+python -m pip install --user -r requirements-measure.txt     # once; large download
+python -m fsaecfd measure my_case.json --step car.step        # add --dry-run to only print
+```
+
+- **Export the STEP from CAD** as one assembly in which each component is named like its STAR part (`Body`,
+  `FrontLeft`, …). Instance names and part (product) names both count, so four instances of one `Wheel` part
+  named `FrontLeft` … `RearRight` work. Any length unit works. Import the same file into the simulation.
+- The command fills `geometry.measurements`. For each part it records exact bounds; for each `role: "wheel"`
+  part it also records the axle (centre, direction, outer radius), found from the wheel's cylindrical,
+  toroidal and revolved faces. It also records the STEP file's SHA-256 and the time. It prints a table so you
+  can sanity-check sizes and radii.
+- Nothing is written if a required part is missing (the names found are listed), if a name matches several
+  components, or if the result would fail the config checks (e.g. a fixed floor above the tire contact).
+- With measurements present, `generate` writes the bounds into the macro, so nothing is rendered at playback.
+- STEP and Parasolid files are git-ignored. Team CAD must never be committed to this public repo.
+
 ## Comparing V1 and V2 in STAR
 
 1. Generate both macros with the mesh on: V1 from `full-car/index.html` (defaults, static wheels, automatic

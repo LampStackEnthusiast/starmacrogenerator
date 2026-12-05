@@ -3,3 +3,13 @@ __pycache__/
 
 # STAR setup dumps written by v2/tools/DumpSetup.java (local test output)
 *_setup.txt
+
+# CAD geometry: team CAD must never be committed to this public repo
+*.step
+*.stp
+*.STEP
+*.STP
+*.x_t
+*.x_b
+*.X_T
+*.X_B

@@ -1,0 +1,3 @@
+# Only needed for `python -m fsaecfd measure` (STEP measurement with OpenCascade). Large download (~150 MB).
+# python -m pip install --user -r requirements-measure.txt
+cadquery-ocp==7.9.3.1.1
