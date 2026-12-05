@@ -45,7 +45,8 @@ class ReaderTest(unittest.TestCase):
 
 class Examples(ReaderTest):
     def test_examples_load(self):
-        self.assertEqual(len(EXAMPLES), 3)
+        names = {p.name for p in EXAMPLES}  # extra local configs in examples/ are fine
+        self.assertLessEqual({"half_car.json", "half_car_rotating_wheels.json", "isolated_part.json"}, names)
         for path in EXAMPLES:
             with self.subTest(path=path.name):
                 case = load_case(path)

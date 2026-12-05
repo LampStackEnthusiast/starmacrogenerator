@@ -47,6 +47,12 @@ public class DumpSetup extends StarMacro {
   private void dumpParts(Simulation sim) {
     lines.add("== parts");
     for (String line : sorted(namesOf(sim.get(SimulationPartManager.class).getParts(), true))) lines.add("part " + line);
+    for (Object o : sim.get(SimulationPartManager.class).getParts()) {
+      if (!(o instanceof SimpleBlockPart)) continue;
+      SimpleBlockPart block = (SimpleBlockPart) o;
+      lines.add("part " + block.getPresentationName() + " corner1 = " + block.getCorner1().getSIValue());
+      lines.add("part " + block.getPresentationName() + " corner2 = " + block.getCorner2().getSIValue());
+    }
   }
 
   private void dumpRegions(Simulation sim) {

@@ -161,6 +161,15 @@ class Variants(unittest.TestCase):
         self.assertIn("double[][] bounds = {{-0.75, -1.6, -0.1017}, {0.0, 1.4, 1.1}};", text)
         self.assertNotIn("readRefinementBounds", text)
 
+    def test_parts_cut_away_by_symmetry_are_allowed(self):
+        # Half car: the left wheels lie wholly on the removed side and vanish in the subtraction (as in V1).
+        half = macro(HALF_CAR)
+        self.assertIn("lies entirely on the side removed by the symmetry plane; it is left out.", half)
+        self.assertIn('if (carSurfaceCount == 0) problems.add("No car surfaces remain', half)
+        self.assertNotIn('problems.add("No surfaces of "', half)
+        # Full car: every part must survive.
+        self.assertIn('problems.add("No surfaces of "', macro(variant(full_car)))
+
     def test_full_car_without_symmetry(self):
         text = macro(variant(full_car))
         self.assertNotIn('"Symmetry"', text)

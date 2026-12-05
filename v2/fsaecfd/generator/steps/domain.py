@@ -43,6 +43,12 @@ def build_subtract(case, plan):
           "fluid = (MeshOperationPart) outputs.get(0);")
     b.traced(f"fluid.setPresentationName({jstr(plan.prefix + 'Fluid')});")
     face_names = ", ".join(jstr(name) for name in plan.all_faces)
+    if plan.symmetry_face:
+        empty_part = ['  if (e.getValue().isEmpty()) sim.println("[CFD] " + e.getKey() + " lies entirely on the side '
+                      'removed by the symmetry plane; it is left out.");']
+    else:
+        empty_part = ['  if (e.getValue().isEmpty()) problems.add("No surfaces of " + e.getKey() + " remain after '
+                      'subtraction (is it inside the domain?)");']
     b.raw("",
           "// Every fluid surface must be a domain face or belong to a car part.",
           f"Set<String> expectedFaces = new HashSet<>(Arrays.asList({face_names}));",
@@ -60,8 +66,12 @@ def build_subtract(case, plan):
           "}",
           "for (String face : expectedFaces)",
           '  if (!foundFaces.contains(face)) problems.add("Domain face missing after subtraction: " + face);',
-          "for (Map.Entry<String, List<PartSurface>> e : carSurfaces.entrySet())",
-          '  if (e.getValue().isEmpty()) problems.add("No surfaces of " + e.getKey() + " remain after subtraction '
-          '(is it inside the domain?)");',
+          "int carSurfaceCount = 0;",
+          "for (Map.Entry<String, List<PartSurface>> e : carSurfaces.entrySet()) {",
+          "  carSurfaceCount += e.getValue().size();",
+          *empty_part,
+          "}",
+          'if (carSurfaceCount == 0) problems.add("No car surfaces remain after subtraction; the car is outside '
+          'the domain.");',
           'failIfAny(problems, "The subtraction result is not as expected:");')
     return "subtract", b
