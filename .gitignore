@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# STAR setup dumps written by v2/tools/DumpSetup.java (local test output)
+*_setup.txt
