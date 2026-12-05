@@ -48,11 +48,11 @@
   "domain": { "mode": "padding_m", "padding_m": {"upstream": 2, "downstream": 5, "side": 2, "top": 2} },
   "ground": { "kind": "moving", "height": {"mode": "lowest_point"} },
   "mesh": {
-    "base_size": { "kind": "absolute", "size_m": 0.35 },
+    "base_size": { "kind": "absolute", "size_m": 1 },
     "surface": { "target_frac": 1, "minimum_frac": 0.1 },
-    "surface_controls": [{"id": "car", "parts": "*", "target_frac": 0.02, "minimum_frac": 0.01}],
+    "surface_controls": [{"id": "car", "parts": "*", "target_frac": 0.05, "minimum_frac": 0.01}],
     "volume": { "kind": "polyhedral", "thin_mesher": {"kind": "default"} },
-    "prism": { "layers": 12, "total_thickness_m": 0.008, "stretching": 1.2 },
+    "prism": { "layers": 5, "total_thickness_m": 0.008, "stretching": 1.2 },
     "refinements": [{"kind": "wake", "id": "car_wake", "parts": "*", "length_m": 3, "spread_deg": 2}]
   },
   "outputs": {

@@ -149,6 +149,14 @@ measurement helpers copied into each macro), `generator/star_names.py` (every ST
    V1 names are mapped to V2's (`LHC_Air` → `CFD_Air`, …) first. Expected differences: values V2 now sets
    explicitly (reference pressure, turbulence), which should equal STAR's defaults. Anything else is a bug.
 
+**Result (2026-12-04, STAR 21.04.008, generator 2.0.0-dev1):** `examples/half_car.json` (with meshing on)
+against the V1 full-car macro with the same inputs on the team's half-car sim: **MATCH**. Boundaries, physics,
+mesh settings and controls, reports and domain corners were identical. The left wheels lie wholly on the side
+the symmetry plane removes; both generators leave them out.
+
+The half-car examples use the team baseline mesh (base 1 m, car 5 % / 1 %, 5 prism layers), which runs in
+reasonable time on the school PCs without upsetting the solver. Finer meshes are for bigger machines.
+
 ## STAR API helper (`tools/star_api.py`)
 
 Searches and reads the STAR-CCM+ Java API docs, and compiles macros against STAR's jars to catch

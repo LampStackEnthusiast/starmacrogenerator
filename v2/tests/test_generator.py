@@ -95,18 +95,18 @@ class HalfCar(unittest.TestCase):
     def test_mesh_matches_v1(self):
         self.assertIn('"star.resurfacer.ResurfacerAutoMesher", "star.dualmesher.DualAutoMesher", '
                       '"star.solidmesher.ThinAutoMesher", "star.prismmesher.PrismAutoMesher"')
-        self.assertIn("get(BaseSize.class).setValueAndUnits(0.35, m);")
+        self.assertIn("get(BaseSize.class).setValueAndUnits(1.0, m);")
         self.assertIn("get(PartsTargetSurfaceSize.class).getRelativeSizeScalar().setValueAndUnits(100.0, one);")
         self.assertIn("get(PartsMinimumSurfaceSize.class).getRelativeSizeScalar().setValueAndUnits(10.0, one);")
         self.assertIn("getNumPointsAroundCircleQuantity().setValueAndUnits(72, one);")
-        self.assertIn("getNumLayersValue().getQuantity().setValue(12);")
+        self.assertIn("getNumLayersValue().getQuantity().setValue(5);")
         self.assertIn("getStretchingQuantity().setValueAndUnits(1.2, one);")
         self.assertIn("getAbsoluteSizeValue()).setValueAndUnits(0.008, m);")
 
     def test_car_surface_control_with_wake(self):
         self.assertIn('control.setPresentationName("CFD_car");')
         self.assertIn("List<PartSurface> surfaces = surfacesOf(PART_NAMES);")
-        self.assertIn("getRelativeSizeScalar().setValueAndUnits(2.0, one);")
+        self.assertIn("getRelativeSizeScalar().setValueAndUnits(5.0, one);")
         self.assertIn("getRelativeSizeScalar().setValueAndUnits(1.0, one);")
         self.assertIn("setPartsWakeRefinementOption(true);")
         self.assertIn("getDistance().setValueAndUnits(3.0, m);")
